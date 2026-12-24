@@ -1,7 +1,7 @@
 sources:
   "0.2.0":
     url: "https://github.com/deretame/capy-conduit/archive/refs/tags/v0.2.0.tar.gz"
-    sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    sha256: "b9cf62e91e4646f3b88a26bd18282e794aea21db1ec441fff7a5fb02fb8e0c65"
   "0.1.0":
     url: "https://github.com/deretame/capy-conduit/archive/refs/tags/v0.1.0.tar.gz"
     sha256: "f45e8e388d458179ff7ef4efc0af28d945755af5c75041ef1e5726c021120547"

@@ -1,0 +1,12 @@
+build/
+out/
+compile_commands.json
+.vs/
+.vscode/
+.cache/
+*.user
+*.suo
+*.pdb
+*.ilk
+__pycache__/
+*.pyc

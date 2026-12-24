@@ -1,0 +1,26 @@
+{
+  "name": "capy-conduit",
+  "version": "0.1.0",
+  "description": "Tokio-inspired C++20 coroutine-native async channels built on Boost.Capy",
+  "homepage": "https://github.com/deretame/capy-conduit",
+  "license": "MIT",
+  "supports": "!uwp",
+  "dependencies": [
+    {
+      "name": "vcpkg-cmake",
+      "host": true
+    },
+    {
+      "name": "vcpkg-cmake-config",
+      "host": true
+    }
+  ],
+  "features": {
+    "concurrentqueue": {
+      "description": "Enable mpsc::lockfree_unbounded backed by moodycamel::ConcurrentQueue",
+      "dependencies": [
+        "concurrentqueue"
+      ]
+    }
+  }
+}

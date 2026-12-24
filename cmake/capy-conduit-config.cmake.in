@@ -1,0 +1,43 @@
+@PACKAGE_INIT@
+
+include(CMakeFindDependencyMacro)
+
+find_dependency(Threads)
+
+set(CAPY_CONDUIT_ENABLE_CONCURRENTQUEUE @CAPY_CONDUIT_ENABLE_CONCURRENTQUEUE@)
+set(CAPY_CONDUIT_CONCURRENTQUEUE_PACKAGE "@CAPY_CONDUIT_CONCURRENTQUEUE_PACKAGE@")
+
+if(NOT TARGET Boost::capy)
+    find_dependency(boost_capy CONFIG)
+endif()
+
+if(CAPY_CONDUIT_ENABLE_CONCURRENTQUEUE)
+    if(CAPY_CONDUIT_CONCURRENTQUEUE_PACKAGE STREQUAL "unofficial-concurrentqueue")
+        find_dependency(unofficial-concurrentqueue CONFIG)
+    elseif(CAPY_CONDUIT_CONCURRENTQUEUE_PACKAGE STREQUAL "concurrentqueue")
+        find_dependency(concurrentqueue CONFIG)
+    endif()
+endif()
+
+include("${CMAKE_CURRENT_LIST_DIR}/capy-conduit-targets.cmake")
+
+if(TARGET capy_conduit::capy_conduit)
+    get_target_property(_cc_libs capy_conduit::capy_conduit INTERFACE_LINK_LIBRARIES)
+    if(TARGET Boost::capy AND NOT "Boost::capy" IN_LIST _cc_libs)
+        set_property(TARGET capy_conduit::capy_conduit APPEND PROPERTY
+            INTERFACE_LINK_LIBRARIES Boost::capy)
+    endif()
+    if(CAPY_CONDUIT_ENABLE_CONCURRENTQUEUE)
+        if(TARGET unofficial::concurrentqueue::concurrentqueue
+           AND NOT "unofficial::concurrentqueue::concurrentqueue" IN_LIST _cc_libs)
+            set_property(TARGET capy_conduit::capy_conduit APPEND PROPERTY
+                INTERFACE_LINK_LIBRARIES unofficial::concurrentqueue::concurrentqueue)
+        elseif(TARGET concurrentqueue::concurrentqueue
+               AND NOT "concurrentqueue::concurrentqueue" IN_LIST _cc_libs)
+            set_property(TARGET capy_conduit::capy_conduit APPEND PROPERTY
+                INTERFACE_LINK_LIBRARIES concurrentqueue::concurrentqueue)
+        endif()
+    endif()
+endif()
+
+check_required_components(capy-conduit)

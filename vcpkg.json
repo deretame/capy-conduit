@@ -1,0 +1,16 @@
+{
+  "$schema": "https://raw.githubusercontent.com/microsoft/vcpkg-tool/main/docs/vcpkg.schema.json",
+  "name": "capy-conduit",
+  "version-semver": "0.1.0",
+  "description": "Tokio-inspired C++20 coroutine-native async channels built on Boost.Capy",
+  "license": "MIT",
+  "supports": "!uwp",
+  "features": {
+    "concurrentqueue": {
+      "description": "Enable mpsc::lockfree_unbounded backed by moodycamel::ConcurrentQueue",
+      "dependencies": [
+        "concurrentqueue"
+      ]
+    }
+  }
+}

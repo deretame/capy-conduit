@@ -21,23 +21,17 @@ capy::task<> run_checks() {
         assert(!ec && val.has_value() && *val == "pong");
     }
 
-    // mpsc bounded
+    // mpsc bounded + stream pipeline
     {
         auto [tx, rx] = cc::mpsc::bounded<int>(2);
         tx.try_send(1);
         tx.try_send(2);
         tx.close();
 
-        std::vector<int> out;
-        for (;;) {
-            auto [ec, val] = co_await rx.recv();
-            if (ec == cc::error::closed) {
-                break;
-            }
-            assert(!ec && val.has_value());
-            out.push_back(*val);
-        }
-        assert((out == std::vector<int>{1, 2}));
+        auto [ec, out] = co_await (std::move(rx)
+                                   | cc::async_map([](int v) { return v * 2; })
+                                   | cc::collect());
+        assert(!ec && (out == std::vector<int>{2, 4}));
     }
 
     // broadcast

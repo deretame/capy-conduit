@@ -219,14 +219,14 @@ template <channel_value T> struct State {
         if (max_items == 0) {
             return 0;
         }
-        std::size_t count = 0;
+        std::size_t drained = 0;
         boost::capy::work_queue ready;
         {
             std::lock_guard lock(mutex);
-            while (count < max_items) {
+            while (drained < max_items) {
                 if (has_buffered()) {
                     *out++ = pop_buffered();
-                    ++count;
+                    ++drained;
                     if (bounded_mode && wait_head != nullptr) {
                         auto *node = wait_head;
                         unlink_send(node);
@@ -237,7 +237,7 @@ template <channel_value T> struct State {
                     auto *node = wait_head;
                     unlink_send(node);
                     *out++ = node->take_value();
-                    ++count;
+                    ++drained;
                     ready.push(std::move(node->chain));
                 } else {
                     break;
@@ -247,7 +247,7 @@ template <channel_value T> struct State {
         while (auto item = ready.pop()) {
             boost::capy::coro_chain::from_address(item.release()).post();
         }
-        return count;
+        return drained;
     }
 
     bool is_closed() const noexcept { return closed.load(std::memory_order_acquire); }

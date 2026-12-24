@@ -12,6 +12,7 @@ Header-only, **Tokio-inspired** C++20 coroutine-native async channels built on *
 | `mpsc` (`unbounded`, `bounded`, rendezvous, `lockfree_unbounded`) | `tokio::sync::mpsc` |
 | `broadcast` (`error::lagged` / `broadcast_lagged`) | `tokio::sync::broadcast` |
 | `watch` (`borrow`, `mark_changed`, `changed`) | `tokio::sync::watch` |
+| `async_stream` adaptors & `StreamMap` | `tokio_stream::StreamExt` / `StreamMap` |
 
 ## What's Inside
 
@@ -32,6 +33,11 @@ All channel awaitables model `boost::capy::ContextAwaitable` and return `boost::
 - **`capy_conduit::watch`** (`capy_conduit/channels/watch.hpp`)
   - Single-producer, multi-consumer latest-value channel with version tracking, `borrow()`, `has_changed()`, `mark_changed()`, `subscribe()`, and copyable `Receiver`.
   - Lock-free atomic `borrow()` fast path for small lock-free trivially copyable types (`std::atomic<T>::is_always_lock_free`).
+- **Async Streams** (`capy_conduit/stream/async_stream.hpp`): composable `operator|` pipelines built directly on Boost.Capy (`ContextAwaitable` / `task` / `when_all` / `when_any`); all channel receivers satisfy `async_stream` out of the box.
+  - Sources: `empty`, `once`, `from_vector`, `from_oneshot`.
+  - Adaptors (support both sync and coroutine/awaitable callbacks): `async_map`, `async_filter`, `async_take`, `async_take_while`, `async_skip`, `async_skip_while`, `async_scan`, `async_flat_map`, `async_zip`, `merge`, `async_merge` (lossless concurrent fan-in via `when_any`).
+  - Consumers (direct call or piped via `operator|`): `async_for_each`, `async_fold`, `collect`, `count`, `first`, and executor-driven push consumer `subscribe`.
+  - Erasure & fan-in: `AnyAsyncStream` / `erase_stream`, `StreamMap` (dynamic concurrent lossless multiplexer).
 - **Unified Error Codes** (`capy_conduit/error.hpp`)
   - `capy_conduit::error::closed` — channel closed and drained (compares equal to `boost::capy::cond::eof`).
   - `capy_conduit::error::lagged` — broadcast receiver lagged behind the ring buffer.
@@ -124,7 +130,29 @@ auto [ec, updated] = co_await rx.changed();
 // !ec && *updated == "v2"
 ```
 
-### 5. `when_any` — select across channels
+### 5. Composable stream pipelines & `StreamMap`
+
+```cpp
+#include <capy_conduit/stream/async_stream.hpp>
+
+namespace cc = capy_conduit;
+
+auto pipeline = cc::from_vector(std::vector<int>{1, 2, 3, 4, 5, 6})
+                | cc::async_map([](int v) { return v * 2; })
+                | cc::async_filter([](int v) { return v > 4; })
+                | cc::async_take(3);
+
+auto [ec, sum] = co_await cc::async_fold(std::move(pipeline), 0, std::plus<>{});
+// !ec && sum == 24 (6 + 8 + 10)
+
+// Multiplex named heterogeneous streams (channels, pipelines, etc.).
+cc::StreamMap<int> map;
+map.insert("alpha", cc::from_vector(std::vector<int>{1, 2}));
+map.insert("beta", cc::once(99) | cc::async_map([](int v) { return v + 1; }));
+auto [mec, entries] = co_await cc::collect(std::move(map));
+```
+
+### 6. `when_any` — select across channels
 
 ```cpp
 #include <capy_conduit/capy_conduit.hpp>
@@ -202,7 +230,7 @@ Consume directly from GitHub with Conan's [`git` requirement](https://docs.conan
 
 ```python
 def requirements(self):
-    self.requires("capy-conduit/0.1.0", git="deretame/capy-conduit")
+    self.requires("capy-conduit/0.2.0", git="deretame/capy-conduit")
 ```
 
 Or export locally:

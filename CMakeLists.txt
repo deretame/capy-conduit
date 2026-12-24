@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.20)
-project(capy-conduit VERSION 0.1.0 LANGUAGES CXX)
+project(capy-conduit VERSION 0.2.0 LANGUAGES CXX)
 
 include(CMakePackageConfigHelpers)
 include(FetchContent)
@@ -223,7 +223,7 @@ if(CAPY_CONDUIT_INSTALL)
             EXPORT capy-conduit-targets
             VERSION "${PROJECT_VERSION}"
             VERSION_SCHEMA simple
-            COMPAT_VERSION "0.1.0"
+            COMPAT_VERSION "0.2.0"
             LICENSE "MIT"
             DESCRIPTION "Tokio-inspired C++20 coroutine-native async channels built on Boost.Capy"
             HOMEPAGE_URL "https://github.com/deretame/capy-conduit"
@@ -237,6 +237,7 @@ if(CAPY_CONDUIT_BUILD_TESTS)
 
     set(CAPY_CONDUIT_TEST_SOURCES
         tests/test_channels.cpp
+        tests/test_streams.cpp
     )
     if(CAPY_CONDUIT_ENABLE_CONCURRENTQUEUE)
         list(APPEND CAPY_CONDUIT_TEST_SOURCES tests/test_lockfree.cpp)

@@ -4,6 +4,7 @@
 #include <boost/capy/test/run_blocking.hpp>
 
 #include <chrono>
+#include <functional>
 #include <iostream>
 #include <string>
 #include <thread>
@@ -100,7 +101,33 @@ capy::task<> demo_watch() {
     }
 }
 
-// 5. Select across channels using boost::capy::when_any
+// 5. Composable stream pipelines & StreamMap
+capy::task<> demo_streams() {
+    auto pipeline = cc::from_vector(std::vector<int>{1, 2, 3, 4, 5, 6})
+                    | cc::async_map([](int v) { return v * 2; })
+                    | cc::async_filter([](int v) { return v > 4; })
+                    | cc::async_take(3);
+
+    auto [ec, sum] = co_await cc::async_fold(std::move(pipeline), 0, std::plus<>{});
+    if (!ec) {
+        std::cout << "[stream] pipeline fold sum: " << sum << "\n";
+    }
+
+    cc::StreamMap<int> map;
+    map.insert("alpha", cc::from_vector(std::vector<int>{1, 2}));
+    map.insert("beta", cc::once(99) | cc::async_map([](int v) { return v + 1; }));
+
+    auto [mec, entries] = co_await cc::collect(std::move(map));
+    if (!mec) {
+        std::cout << "[StreamMap] entries:";
+        for (const auto &[name, value] : entries) {
+            std::cout << ' ' << name << '=' << value;
+        }
+        std::cout << "\n";
+    }
+}
+
+// 6. Select across channels using boost::capy::when_any
 capy::task<> demo_select() {
     auto [tx1, rx1] = cc::oneshot::channel<int>();
     auto [tx2, rx2] = cc::mpsc::unbounded<std::string>();
@@ -118,7 +145,7 @@ capy::task<> demo_select() {
 }
 
 #if defined(CAPY_CONDUIT_ENABLE_CONCURRENTQUEUE) && CAPY_CONDUIT_ENABLE_CONCURRENTQUEUE
-// 6. mpsc::lockfree_unbounded: high-throughput multi-producer lock-free queue
+// 7. mpsc::lockfree_unbounded: high-throughput multi-producer lock-free queue
 capy::task<> demo_mpsc_lockfree() {
     auto [tx, rx] = cc::mpsc::lockfree_unbounded<int>();
     auto ptok = tx.make_producer_token();
@@ -126,13 +153,12 @@ capy::task<> demo_mpsc_lockfree() {
     tx.send(ptok, 20);
     tx.close();
 
+    auto [ec, vals] = co_await cc::collect(std::move(rx));
     std::cout << "[mpsc::lockfree_unbounded] received:";
-    for (;;) {
-        auto [ec, val] = co_await rx.recv();
-        if (ec == cc::error::closed) {
-            break;
+    if (!ec) {
+        for (int v : vals) {
+            std::cout << ' ' << v;
         }
-        std::cout << ' ' << *val;
     }
     std::cout << "\n";
 }
@@ -143,6 +169,7 @@ capy::task<> run_all() {
     co_await demo_mpsc_bounded();
     co_await demo_broadcast();
     co_await demo_watch();
+    co_await demo_streams();
     co_await demo_select();
 #if defined(CAPY_CONDUIT_ENABLE_CONCURRENTQUEUE) && CAPY_CONDUIT_ENABLE_CONCURRENTQUEUE
     co_await demo_mpsc_lockfree();

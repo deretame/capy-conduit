@@ -9,7 +9,7 @@ required_conan_version = ">=2.0"
 
 class CapyConduitConan(ConanFile):
     name = "capy-conduit"
-    version = "0.1.0"
+    version = "0.2.0"
     description = (
         "Tokio-inspired C++20 coroutine-native async channels built on Boost.Capy"
     )

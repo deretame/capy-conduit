@@ -139,10 +139,10 @@ template <channel_value T> class Sender {
         bool wake_waiter = false;
         for (;;) {
             wake_waiter = ((s & State<T>::kWaiting) != 0) && ((s & State<T>::kDetached) == 0);
-            const auto next = static_cast<std::uint8_t>(
+            const auto next_flags = static_cast<std::uint8_t>(
                 (s & ~State<T>::kWaiting) | State<T>::kSettled);
             if (state->flags.compare_exchange_weak(
-                    s, next, std::memory_order_acq_rel, std::memory_order_acquire)) {
+                    s, next_flags, std::memory_order_acq_rel, std::memory_order_acquire)) {
                 break;
             }
         }
@@ -284,9 +284,9 @@ template <channel_value T> class Receiver {
                     s = state_->flags.load(std::memory_order_acquire);
                     continue;
                 }
-                const auto next = static_cast<std::uint8_t>(s | State<T>::kDetached);
+                const auto next_flags = static_cast<std::uint8_t>(s | State<T>::kDetached);
                 if (state_->flags.compare_exchange_weak(
-                        s, next, std::memory_order_acq_rel, std::memory_order_acquire)) {
+                        s, next_flags, std::memory_order_acq_rel, std::memory_order_acquire)) {
                     parked_ = false;
                     state_->waiter = nullptr;
                     state_->wake = nullptr;
@@ -297,9 +297,9 @@ template <channel_value T> class Receiver {
                 }
                 continue;
             }
-            const auto next = static_cast<std::uint8_t>(s | State<T>::kWaiting);
+            const auto next_flags = static_cast<std::uint8_t>(s | State<T>::kWaiting);
             if (state_->flags.compare_exchange_weak(
-                    s, next, std::memory_order_acq_rel, std::memory_order_acquire)) {
+                    s, next_flags, std::memory_order_acq_rel, std::memory_order_acquire)) {
                 // Published: do not touch `this` after this point.
                 return true;
             }
@@ -358,9 +358,9 @@ template <channel_value T> class Receiver {
                 s = state_->flags.load(std::memory_order_acquire);
                 continue;
             }
-            const auto next = static_cast<std::uint8_t>(s | State<T>::kDetached);
+            const auto next_flags = static_cast<std::uint8_t>(s | State<T>::kDetached);
             if (state_->flags.compare_exchange_weak(
-                    s, next, std::memory_order_acq_rel, std::memory_order_acquire)) {
+                    s, next_flags, std::memory_order_acq_rel, std::memory_order_acquire)) {
                 return;
             }
         }
@@ -377,10 +377,10 @@ template <channel_value T> class Receiver {
                 return;
             }
             if (s & State<T>::kWaiting) {
-                const auto next = static_cast<std::uint8_t>(
+                const auto next_flags = static_cast<std::uint8_t>(
                     (s & ~State<T>::kWaiting) | State<T>::kDetached);
                 if (state->flags.compare_exchange_weak(
-                        s, next, std::memory_order_acq_rel, std::memory_order_acquire)) {
+                        s, next_flags, std::memory_order_acq_rel, std::memory_order_acquire)) {
                     state->waiter = nullptr;
                     state->wake = nullptr;
                     canceled_ = true;
@@ -391,9 +391,9 @@ template <channel_value T> class Receiver {
                     return;
                 }
             } else {
-                const auto next = static_cast<std::uint8_t>(s | State<T>::kStopReq);
+                const auto next_flags = static_cast<std::uint8_t>(s | State<T>::kStopReq);
                 if (state->flags.compare_exchange_weak(
-                        s, next, std::memory_order_acq_rel, std::memory_order_acquire)) {
+                        s, next_flags, std::memory_order_acq_rel, std::memory_order_acquire)) {
                     return;
                 }
             }
@@ -418,10 +418,10 @@ template <channel_value T> class Receiver {
                         s = state_->flags.load(std::memory_order_acquire);
                         continue;
                     }
-                    const auto next = static_cast<std::uint8_t>(
+                    const auto next_flags = static_cast<std::uint8_t>(
                         (s & ~State<T>::kWaiting) | State<T>::kDetached);
                     if (state_->flags.compare_exchange_weak(
-                            s, next, std::memory_order_acq_rel, std::memory_order_acquire)) {
+                            s, next_flags, std::memory_order_acq_rel, std::memory_order_acquire)) {
                         state_->waiter = nullptr;
                         state_->wake = nullptr;
                         unclaimed = true;

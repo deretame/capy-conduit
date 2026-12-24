@@ -14,6 +14,7 @@
 #include <capy_conduit/channels/oneshot.hpp>
 #include <capy_conduit/channels/watch.hpp>
 #include <capy_conduit/error.hpp>
+#include <capy_conduit/stream/async_stream.hpp>
 
 #if defined(CAPY_CONDUIT_ENABLE_CONCURRENTQUEUE) && CAPY_CONDUIT_ENABLE_CONCURRENTQUEUE
     #include <capy_conduit/channels/mpsc_lockfree.hpp>

@@ -12,6 +12,7 @@
 | `mpsc`（`unbounded`、`bounded`、会合、`lockfree_unbounded`） | `tokio::sync::mpsc` |
 | `broadcast`（`error::lagged` / `broadcast_lagged`） | `tokio::sync::broadcast` |
 | `watch`（`borrow`、`mark_changed`、`changed`） | `tokio::sync::watch` |
+| `async_stream` 算子与 `StreamMap` | `tokio_stream::StreamExt` / `StreamMap` |
 
 ## 模块一览
 
@@ -32,6 +33,11 @@
 - **`capy_conduit::watch`**（`capy_conduit/channels/watch.hpp`）
   - 单生产者多消费者最新值通道，带版本号、`borrow()`、`has_changed()`、`mark_changed()`、`subscribe()` 与可拷贝的 `Receiver`。
   - 对小标量等 `std::atomic<T>::is_always_lock_free` 类型启用无锁原子 `borrow()` 快路径。
+- **异步流管道**（`capy_conduit/stream/async_stream.hpp`）：基于 Boost.Capy（`ContextAwaitable` / `task` / `when_all` / `when_any`）的可组合 `operator|` 管道，所有通道 `Receiver` 原生满足 `async_stream`。
+  - 源：`empty`、`once`、`from_vector`、`from_oneshot`。
+  - 算子（同时支持同步回调与协程/awaitable 回调）：`async_map`、`async_filter`、`async_take`、`async_take_while`、`async_skip`、`async_skip_while`、`async_scan`、`async_flat_map`、`async_zip`、`merge`、`async_merge`（基于 `when_any` 的无丢项并发扇入）。
+  - 消费者（支持直接调用与 `operator|` 管道写法）：`async_for_each`、`async_fold`、`collect`、`count`、`first`，以及基于 Capy Executor 的推送式消费者 `subscribe`。
+  - 类型擦除与多路复用：`AnyAsyncStream` / `erase_stream`、`StreamMap`（动态增删的异构并发无丢项多路复用器）。
 - **统一错误码**（`capy_conduit/error.hpp`）
   - `capy_conduit::error::closed` — 通道已关闭且排空（等价于 `boost::capy::cond::eof`）。
   - `capy_conduit::error::lagged` — 广播接收者落后于环形缓冲区。
@@ -124,7 +130,29 @@ auto [ec, updated] = co_await rx.changed();
 // !ec && *updated == "v2"
 ```
 
-### 5. 使用 `boost::capy::when_any` 实现多通道 select
+### 5. 可组合异步流管道与 `StreamMap`
+
+```cpp
+#include <capy_conduit/stream/async_stream.hpp>
+
+namespace cc = capy_conduit;
+
+auto pipeline = cc::from_vector(std::vector<int>{1, 2, 3, 4, 5, 6})
+                | cc::async_map([](int v) { return v * 2; })
+                | cc::async_filter([](int v) { return v > 4; })
+                | cc::async_take(3);
+
+auto [ec, sum] = co_await cc::async_fold(std::move(pipeline), 0, std::plus<>{});
+// !ec && sum == 24 (6 + 8 + 10)
+
+// 多路复用多个具名异构流（通道、流管道均可直接插入）。
+cc::StreamMap<int> map;
+map.insert("alpha", cc::from_vector(std::vector<int>{1, 2}));
+map.insert("beta", cc::once(99) | cc::async_map([](int v) { return v + 1; }));
+auto [mec, entries] = co_await cc::collect(std::move(map));
+```
+
+### 6. 使用 `boost::capy::when_any` 实现多通道 select
 
 ```cpp
 #include <capy_conduit/capy_conduit.hpp>
@@ -202,7 +230,7 @@ target_link_libraries(my_app PRIVATE capy_conduit::capy_conduit)
 
 ```python
 def requirements(self):
-    self.requires("capy-conduit/0.1.0", git="deretame/capy-conduit")
+    self.requires("capy-conduit/0.2.0", git="deretame/capy-conduit")
 ```
 
 或本地导出测试：

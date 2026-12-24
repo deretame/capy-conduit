@@ -7,7 +7,7 @@ vcpkg_from_github(
     OUT_SOURCE_PATH SOURCE_PATH
     REPO deretame/capy-conduit
     REF "v${VERSION}"
-    SHA512 0
+    SHA512 470444c37c94bd583dc542ff316e5076400779ab7d6945ddf556af82971ed810a1bbf146a1eacc1b66b55d0568518c6b37d6494529f5be8c74dcf998923c6da4
     HEAD_REF main
 )
 
